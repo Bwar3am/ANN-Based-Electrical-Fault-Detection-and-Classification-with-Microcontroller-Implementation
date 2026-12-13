@@ -1,0 +1,57 @@
+ANN-Based Electrical Fault Detection and Classification on Arduino
+
+A small neural network that classifies the state of a three-phase line from three currents and three voltages, trained in Python and run on an Arduino Uno (simulated in Wokwi).
+
+The project compares the ANN with a Decision Tree and measures accuracy, memory use and execution time on the target microcontroller. No physical board was used, all embedded results come from the Wokwi simulator.
+
+Overview
+Task: classify six line states: No Fault, LG, LL, LLG, LLL, LLLG
+Inputs: Ia, Ib, Ic, Va, Vb, Vc plus one derived feature, log10(|Ia + Ib + Ic| + 0.001)
+Models: ANN (7-16-8-6, 318 parameters) and Decision Tree (81 nodes, depth 8)
+Target: Arduino Uno (ATmega328P, 16 MHz, 32 KB flash, 2 KB RAM, no FPU)
+Tools: Python, TensorFlow/Keras, scikit-learn, Google Colab, Arduino IDE, Wokwi
+Workflow
+Dataset -> Preprocessing -> Training (ANN, Decision Tree) -> Export to C headers -> Arduino (Wokwi)
+Four binary label columns (G, C, B, A) are combined into six classes.
+The data are split 70/15/15 (train/validation/test, stratified, seed 42). The scaler is fitted on the training set only.
+The models are trained and evaluated in Python.
+Weights are exported to weights.h (ANN) and the tree is exported to tree_model.h as nested if/else code.
+The C code runs on a simulated Arduino Uno and its output is compared with Python.
+Dataset
+
+Electrical Fault Detection and Classification on Kaggle (file classData.csv, 7,861 samples). The data are not included in this repository, please download them from Kaggle and check the licence on the dataset page. The data appear to be simulated, not measured.
+
+Code (G C B A)	Class	Samples
+0000	No Fault	2,365
+1001	LG	1,129
+0110	LL	1,004
+1011	LLG	1,134
+0111	LLL	1,096
+1111	LLLG	1,133
+Key finding
+
+With the six raw measurements, LLL and LLLG faults are almost indistinguishable and all models stay near 85% accuracy. The residual current |Ia + Ib + Ic| separates them. Giving the ANN its logarithm as a seventh input raises the test accuracy to 99.75%.
+
+Results (Python, 1,180 test samples)
+Model	Inputs	Test accuracy	Size
+ANN	6 (raw)	0.859	302 parameters
+ANN	10 (four sum features)	0.865	366 parameters
+ANN	7 (raw + log feature)	0.9975	318 parameters
+Decision Tree	6 (raw)	0.841	219 nodes, depth 10
+Decision Tree	7 (raw + log feature)	0.986	81 nodes, depth 8
+Random Forest (300 trees)	10 (four sum features)	0.998	diagnostic only
+
+The final ANN makes 3 errors on 1,180 test samples.
+
+Results (Arduino Uno, Wokwi simulation)
+	ANN (7 inputs)	Decision Tree (7 inputs)
+Arduino output equals Python output	18 / 18	18 / 18
+Flash (of 32,256 bytes)	8,696 bytes (26%)	5,508 bytes (17%)
+RAM (of 2,048 bytes)	350 bytes (17%)	219 bytes (10%)
+Time per classification (average)	6,501 µs	to be measured
+
+Notes:
+
+The 18 samples (3 per class, from the test set) only check that the C code reproduces the Python model. The accuracy figures above come from the 1,180 Python test samples.
+Flash and RAM figures are for the whole sketch, including Serial, log10, exp, the stored test samples and the printing code. The model weights alone are 1,272 bytes (318 float32 values).
+Timing is measured with micros() in the simulator and includes the log10 feature. It may differ on real hardware.
