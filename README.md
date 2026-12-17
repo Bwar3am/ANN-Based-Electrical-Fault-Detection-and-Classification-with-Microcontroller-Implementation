@@ -55,3 +55,34 @@ Notes:
 The 18 samples (3 per class, from the test set) only check that the C code reproduces the Python model. The accuracy figures above come from the 1,180 Python test samples.
 Flash and RAM figures are for the whole sketch, including Serial, log10, exp, the stored test samples and the printing code. The model weights alone are 1,272 bytes (318 float32 values).
 Timing is measured with micros() in the simulator and includes the log10 feature. It may differ on real hardware.
+
+
+
+In the Arduino IDE, the folder name and the .ino file name must be identical, and the header file must sit in the same folder.
+
+How to reproduce
+
+Python (Google Colab)
+
+Download classData.csv from Kaggle and upload it to the Colab session.
+Open notebooks/ANN_Fault_Detection.ipynb and run the cells from top to bottom.
+The export cells generate weights.h and tree_model.h.
+
+Arduino
+
+Wokwi: create an Arduino Uno project, paste the sketch into sketch.ino and add the header as a new file with the exact name weights.h or tree_model.h. The ANN project is at https://wokwi.com/projects/483228116545840129. Press Start and open the Serial Monitor.
+Arduino IDE: open the sketch, select Tools > Board > Arduino Uno and press Verify to see flash and RAM use. No board is needed for this step.
+Limitations
+All embedded results are from simulation, no physical board was tested.
+The data appear to be simulated. Real measurements have noise, harmonics and variable fault resistance, so accuracy would likely be lower.
+Each sample is one instantaneous measurement. A real relay would work on windows of a sampled waveform and would also need fault detection.
+The model uses float32 and is not quantized.
+The Decision Tree depth of the final model was fixed to 8 and not tuned, and the ANN was trained once with a fixed seed.
+Future work
+Run on a physical Arduino with current and voltage sensors (for example ACS712 and ZMPT101B) and an ADC sampling loop.
+Quantize the network to int8.
+Replace log10 on the board with a threshold comparison on |Ia + Ib + Ic|, which is equivalent for the Decision Tree because the logarithm is monotonic.
+Test with noisy, real or waveform-based data.
+License
+
+See the LICENSE file in this repository. The dataset has its own licence, see its Kaggle page.
